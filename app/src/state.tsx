@@ -115,6 +115,7 @@ export const BADGES: Record<string, { label: string; desc: string; color: string
   water: { label: 'Water Wise', desc: '15–20 gallons a week, all season', color: '#d9e2c7' },
   sharer: { label: 'Storyteller', desc: 'Shared your tree’s story', color: 'var(--petal)' },
   full: { label: 'Four Trees', desc: 'Earned all 4 street trees', color: 'var(--leaf)' },
+  scout: { label: 'Scout', desc: 'Photographed a real tree pit on the spot', color: '#d9bfa2' },
   keeper: { label: 'Tree Keeper', desc: 'Won a maintenance (watering) mission', color: '#d9bfa2' },
   guardian: { label: 'Block Guardian', desc: 'Won 5 maintenance missions', color: '#8fa996' },
 }

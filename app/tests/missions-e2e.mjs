@@ -35,6 +35,10 @@ async function run(hood, idx, strategy) {
     if (await walk.count()) { await press(walk); await p.waitForTimeout(1500) }
     await press(p.getByRole('button', { name: /Start mission/ })); await p.waitForTimeout(400)
     await press(p.getByRole('button', { name: /^Start$/ })); await p.waitForTimeout(300)
+    // Scout the spot: use the demo photo, then start the game
+    await press(p.getByRole('button', { name: /Use a demo photo/ })); await p.waitForTimeout(400)
+    if (!(await p.getByText('Badge earned').count())) throw new Error('scout step: no AR preview / badge')
+    await press(p.getByRole('button', { name: /Start the mission/ })); await p.waitForTimeout(300)
 
     const names = await p.locator('button.option h3').allInnerTexts()
     // Pressing the button with nothing selected must explain what to do

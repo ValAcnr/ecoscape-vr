@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, Droplets, RotateCcw, TreeDeciduous, X } from 'lucide-react'
+import { ArrowLeft, Camera, Check, Droplets, ImageIcon, RotateCcw, TreeDeciduous, X } from 'lucide-react'
 import { CONFIG, city } from '../config'
 import { loadHood, type Hood, type Mission as M } from '../data/hoods'
 import { EXPOSURE_LABEL, PIT_LABEL, SIZE_LABEL, SOIL_LABEL, TYPE_LABEL, type Plant } from '../data/plants'
@@ -29,6 +29,8 @@ export default function Mission() {
   // Step 5 (after a win): name the tree
   const [treeName, setTreeName] = useState('')
   const [nameErr, setNameErr] = useState<string | null>(null)
+  // Step 6 (before the game): scout the real tree pit with a photo
+  const [photo, setPhoto] = useState<string | null>(null)
 
   useEffect(() => { if (s.hoodId) loadHood(s.hoodId).then(setHood) }, [s.hoodId])
   useEffect(() => { if (id && s.activeMissionId !== id) set({ activeMissionId: id }) }, [id, s.activeMissionId, set])
@@ -81,12 +83,16 @@ export default function Mission() {
       <header className="topbar">
         <button className="iconbtn" onClick={() => nav('/map')} aria-label="Back to map"><ArrowLeft size={18} /></button>
         <div className="progress" style={{ flex: 1, margin: '0 10px' }} aria-label={`Step ${Math.min(step, 3)} of 3`}>
-          {(adopt ? [2, 3] : [1, 2, 3]).map((k) => <span key={k} className={step >= k ? 'on' : ''} />)}
+          {(adopt ? [2, 3] : [1, 2, 3]).map((k) => <span key={k} className={(step <= 5 ? step : 0) >= k ? 'on' : ''} />)}
         </div>
         <span className="chip sun" aria-label="Score">{total} pts</span>
       </header>
 
-      {step === 0 && <Brief m={mission} onGo={() => setStep(adopt ? 2 : 1)} adopt={adopt} />}
+      {step === 0 && <Brief m={mission} onGo={() => setStep(adopt ? 2 : 6)} adopt={adopt} />}
+
+      {step === 6 && (
+        <Scout m={mission} photo={photo} onPhoto={(url) => { setPhoto(url); addBadge('scout') }} onGo={() => setStep(1)} />
+      )}
 
       {step === 1 && (
         <div className="pad stack">
@@ -225,6 +231,38 @@ function Conditions({ m }: { m: M }) {
   )
 }
 
+/** Scout the spot: like a location game, the player photographs the real tree pit and sees the future tree in it. */
+function Scout({ m, photo, onPhoto, onGo }: { m: M; photo: string | null; onPhoto: (url: string) => void; onGo: () => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const pick = (f: File | undefined) => { if (f) onPhoto(URL.createObjectURL(f)) }
+  return (
+    <div className="pad stack">
+      <span className="tiny muted">Scout the spot</span>
+      <h2>{photo ? 'Your future tree, right here' : 'Find the tree pit and snap it'}</h2>
+      {!photo ? (
+        <>
+          <p className="small">You're at {m.addr ?? 'the spot'}. Point your camera at the empty tree pit and take a photo: it shows the partner NGO the real state of the pit before planting.</p>
+          <div className="scout-frame empty" aria-hidden><Camera size={46} /><span className="small">Empty tree pit</span></div>
+          <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} aria-label="Take a photo of the tree pit" />
+          <button className="btn primary block" onClick={() => input.current?.click()}><Camera size={18} /> Take a photo</button>
+          <button className="btn block" onClick={() => onPhoto(`${import.meta.env.BASE_URL}scout-demo.jpg`)}><ImageIcon size={18} /> Use a demo photo</button>
+          <p className="small muted center">Photos show the pit, not people. In this prototype the photo stays on your device.</p>
+        </>
+      ) : (
+        <>
+          <div className="scout-frame">
+            <img src={photo} alt="Your photo of the tree pit" />
+            <div className="scout-ar" aria-hidden><span className="ring" /><div className="sap"><svg width="150" height="170" viewBox="0 0 150 170"><rect x="70" y="92" width="10" height="72" rx="4" fill="#7a5533" /><g stroke="#14281d" strokeWidth="3"><circle cx="75" cy="62" r="40" fill="#1b603a" /><circle cx="48" cy="82" r="24" fill="#279160" /><circle cx="102" cy="82" r="24" fill="#8fa996" /></g></svg></div></div>
+            <span className="chip scout-tag">AR preview · your future tree</span>
+          </div>
+          <div className="card soft row" style={{ gap: 10 }}><span className="badge" style={{ background: '#d9bfa2' }}>Scout</span><span className="small">Badge earned: you scouted a real tree pit.</span></div>
+          <button className="btn primary block" onClick={onGo}>Start the mission</button>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Brief({ m, onGo, adopt }: { m: M; onGo: () => void; adopt: boolean }) {
   const type = missionType(m)
   return (
@@ -236,7 +274,7 @@ function Brief({ m, onGo, adopt }: { m: M; onGo: () => void; adopt: boolean }) {
       {adopt ? (
         <p>You've earned your {CONFIG.maxPlantings}/{CONFIG.maxPlantings} trees: you're in <b>maintenance mode</b>. A neighbourhood tree is already in this pit — <b>water</b> it ({CONFIG.water.minGal}–{CONFIG.water.maxGal} gallons a week) and <b>protect</b> its pit. Score {PASS}+ to win care badges.</p>
       ) : (
-        <p>Three quick steps: <b>choose</b> the right species for the pit, <b>water</b> it {CONFIG.water.minGal}–{CONFIG.water.maxGal} gallons a week from May to October, <b>protect</b> the pit. Score {PASS}+ to earn a real street tree right here.</p>
+        <p>First <b>scout</b> the real tree pit with your camera. Then three quick steps: <b>choose</b> the right species for the pit, <b>water</b> it {CONFIG.water.minGal}–{CONFIG.water.maxGal} gallons a week from May to October, <b>protect</b> the pit. Score {PASS}+ to earn a real street tree right here.</p>
       )}
       <button className="btn primary block" onClick={onGo}>Start</button>
     </div>
