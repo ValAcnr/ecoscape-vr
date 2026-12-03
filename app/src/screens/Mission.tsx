@@ -9,7 +9,7 @@ import { NAME_MAX, checkName, cleanName, suggestName } from '../game/names'
 import { useGame, type Planting } from '../state'
 import { PlantArt } from '../components/Art'
 
-const WATER_SECONDS = 12
+const WATER_SECONDS = 6 // one second per month, May to October (short enough for a live demo)
 
 export default function Mission() {
   const { id = '' } = useParams()
